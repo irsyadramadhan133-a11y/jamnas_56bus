@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pendaftaran JAMNAS BMC 2026</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #e67e22;
+            --light: #ecf0f1;
+            --dark: #1a252f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background-color: var(--light);
+            color: var(--dark);
+        }
+
+        #login-page {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        h2 { text-align: center; color: var(--primary); margin-bottom: 5px; text-transform: uppercase; font-size: 1.2em; }
+        p.subtitle { text-align: center; font-size: 0.8em; margin-bottom: 25px; color: #7f8c8d; }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9em; }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 1em;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        /* Dashboard */
+        #dashboard { display: none; padding: 20px; }
+        .nav-header {
+            background: var(--primary);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .unit-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid var(--accent);
+        }
+
+        #map { height: 250px; width: 100%; border-radius: 10px; margin-top: 15px; }
+        .status-badge { background: #27ae60; color: white; padding: 2px 8px; border-radius: 5px; font-size: 0.8em; }
+    </style>
+</head>
+<body>
+
+<div id="login-page">
+    <div class="card">
+        <h2>PENDAFTARAN JAMNAS BMC 2026</h2>
+        <p class="subtitle">Khusus Panitia Korwil/Korda Se-Jawa & Sumatera</p>
+        
+        <form id="jamnasForm">
+            <div class="form-group">
+                <label>Nama Lengkap Panitia</label>
+                <input type="text" id="nama" placeholder="Contoh: Andi Saputra" required>
+            </div>
+
+            <div class="form-group">
+                <label>Pilih Pulau</label>
+                <select id="pulau" onchange="updateKota()" required>
+                    <option value="">-- Pilih Pulau --</option>
+                    <option value="Jawa">Pulau Jawa</option>
+                    <option value="Sumatera">Pulau Sumatera</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Pilih Korwil / Korda (Kota)</label>
+                <select id="kota" required disabled>
+                    <option value="">-- Pilih Pulau Dahulu --</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Unit Bus & Karoseri</label>
+                <input type="text" id="unit" placeholder="Contoh: PO Haryanto - Jetbus 5" required>
+            </div>
+
+            <div class="form-group">
+                <label>Jumlah Peserta</label>
+                <input type="number" id="jumlah" placeholder="Jumlah personil dalam bus" required>
+            </div>
+
+            <div class="form-group">
+                <label>WhatsApp Aktif</label>
+                <input type="tel" id="telp" placeholder="08xxxxxxxxxx" required>
+            </div>
+
+            <button type="submit">DAFTAR & LIHAT RUTE</button>
+        </form>
+    </div>
+</div>
+
+<div id="dashboard">
+    <div class="nav-header">
+        <div>
+            <strong>JAMNAS BMC 2026 - BANTEN</strong><br>
+            <small id="userDisplay"></small>
+        </div>
+        <button onclick="location.reload()" style="background:#c0392b; width:auto; padding:5px 10px;">Logout</button>
+    </div>
+
+    <div class="info-grid">
+        <div class="unit-card">
+            <h3>Data Registrasi <span class="status-badge">Sukses</span></h3>
+            <p><strong>Korwil/Korda:</strong> <span id="resKota"></span></p>
+            <p><strong>Unit Bus:</strong> <span id="resUnit"></span></p>
+            <p><strong>Total Peserta:</strong> <span id="resJumlah"></span> Orang</p>
+            <hr>
+            <p><small>Silahkan koordinasi dengan panitia pusat melalui nomor yang terdaftar.</small></p>
+        </div>
+
+        <div class="unit-card">
+            <h3>Navigasi Menuju Banten</h3>
+            <div id="map"></div>
+            <button onclick="window.open('https://www.google.com/maps/dir/?api=1&destination=Pusat+Pemerintahan+Provinsi+Banten', '_blank')" 
+                    style="margin-top:15px; background: #2980b9;">
+                Mulai Navigasi (Google Maps)
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // Data Kota per Pulau
+    const dataWilayah = {
+        "Jawa": ["Korwil Jakarta", "Korwil Bekasi", "Korwil Tangerang", "Korwil Bogor", "Korwil Bandung", "Korwil Jogja", "Korwil Solo", "Korwil Semarang", "Korwil Surabaya", "Korwil Malang", "Korwil Banyuwangi"],
+        "Sumatera": ["Korda Aceh", "Korda Sumut (Medan)", "Korda Sumbar (Padang)", "Korda Riau", "Korda Jambi", "Korda Sumsel (Palembang)", "Korda Bengkulu", "Korda Lampung"]
+    };
+
+    function updateKota() {
+        const pulau = document.getElementById('pulau').value;
+        const kotaSelect = document.getElementById('kota');
+        
+        // Reset
+        kotaSelect.innerHTML = '<option value="">-- Pilih Kota/Wilayah --</option>';
+        
+        if(pulau) {
+            kotaSelect.disabled = false;
+            dataWilayah[pulau].forEach(kota => {
+                let option = document.createElement('option');
+                option.value = kota;
+                option.text = kota;
+                kotaSelect.add(option);
+            });
+        } else {
+            kotaSelect.disabled = true;
+        }
+    }
+
+    document.getElementById('jamnasForm').onsubmit = function(e) {
+        e.preventDefault();
+        
+        // Tampilkan Dashboard
+        document.getElementById('login-page').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+
+        // Set Data
+        document.getElementById('userDisplay').innerText = "Panitia: " + document.getElementById('nama').value;
+        document.getElementById('resKota').innerText = document.getElementById('kota').value;
+        document.getElementById('resUnit').innerText = document.getElementById('unit').value;
+        document.getElementById('resJumlah').innerText = document.getElementById('jumlah').value;
+
+        // Load Peta Banten
+        var map = L.map('map').setView([-6.1200, 106.1503], 9);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        L.marker([-6.1200, 106.1503]).addTo(map).bindPopup('Lokasi Jamnas BMC 2026').openPopup();
+    };
+</script>
+
+</body>
+</html>
